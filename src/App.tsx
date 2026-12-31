@@ -249,6 +249,8 @@ export default function App() {
     }
     return { selfhosted: "", mistral: "", openrouter: "", groq: "" };
   });
+  const [githubToken, setGithubToken] = useState(() => localStorage.getItem("void_github_token") || "");
+  useEffect(() => { localStorage.setItem("void_github_token", githubToken); }, [githubToken]);
   const [showSecretKeys, setShowSecretKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -505,6 +507,7 @@ export default function App() {
         instruction: finalInstruction,
         tone: tone,
         customKeys,
+        githubToken: githubToken.trim() || undefined,
         provider,
         model: requestedModel,
         allowCloudFallback,
@@ -593,6 +596,7 @@ export default function App() {
         provider,
         model: requestedModel,
         customKeys,
+        githubToken: githubToken.trim() || undefined,
         allowCloudFallback,
         targetPlatform,
         appName,
@@ -1746,7 +1750,7 @@ ${htmlContent}
                             <span className="text-[9px] font-mono uppercase tracking-[0.15em] text-white flex items-center gap-1.5 font-black">
                               🔑 KEY VAULT
                             </span>
-                            {Object.values(customKeys).some(Boolean) ? (
+                            {(githubToken || Object.values(customKeys).some(Boolean)) ? (
                               <span className="text-[7px] font-mono px-1 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold uppercase tracking-wider">LOADED</span>
                             ) : (
                               <span className="text-[7px] font-mono px-1 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 font-bold uppercase tracking-wider font-black">EMPTY</span>
@@ -1762,6 +1766,22 @@ ${htmlContent}
                             <p className="text-[8px] font-mono text-brand-muted/55 leading-relaxed uppercase tracking-wider">
                               API credentials are saved purely inside local storage. Bring yours to keep processing uninterrupted.
                             </p>
+
+                            <div className="space-y-1.5">
+                              <label htmlFor="github-api-token" className="text-[8.5px] font-mono uppercase text-brand-muted">GitHub token (optional)</label>
+                              <div className="flex items-center gap-1">
+                                <Input id="github-api-token" type={showSecretKeys.github ? "text" : "password"} maxLength={4096}
+                                  value={githubToken} onChange={event => setGithubToken(event.target.value)} autoComplete="off"
+                                  placeholder="GitHub personal access token"
+                                  className="h-8 text-[10px] font-mono bg-black/80 border-brand-border/60 rounded-sm" />
+                                <Button variant="ghost" size="icon" type="button" aria-label={showSecretKeys.github ? "Hide GitHub token" : "Show GitHub token"}
+                                  onClick={() => setShowSecretKeys(previous => ({ ...previous, github: !previous.github }))}
+                                  className="h-8 w-8 border border-brand-border/45 bg-black/40 shrink-0">
+                                  {showSecretKeys.github ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                </Button>
+                              </div>
+                              <p className="text-xs text-brand-muted leading-relaxed">Used for GitHub reads and private repositories your token can access. Saved on this device and sent to your connected VOID backend; the token is not sent to AI providers. Leave blank to use the backend's GitHub token or anonymous access.</p>
+                            </div>
 
                             {/* Self-hosted AI Input */}
                             <div className="space-y-1.5">
