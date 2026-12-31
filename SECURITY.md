@@ -26,6 +26,16 @@ Include as much detail as possible:
 
 Security reports are reviewed as soon as practical. Confirmed issues may result in dependency updates, credential rotation, patches, or temporary feature lockdowns.
 
+## Automated Repository Checks
+
+The Security Checks workflow reviews dependency changes on pull requests and runs
+OpenSSF Scorecard on pull requests, main-branch pushes, and manual runs. Scorecard
+publishes public results only for main-branch runs; pull requests still produce
+SARIF for GitHub code scanning. Its job alone receives `security-events: write`
+for SARIF uploads and `id-token: write` for automatic OIDC authentication when
+publishing. Other jobs inherit read-only workflow permissions. No interactive
+login or personal API token is required for Scorecard publishing.
+
 ## Scope
 
 In scope:
