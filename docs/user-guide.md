@@ -44,8 +44,19 @@ The server fetches:
 - Up to 3,000 characters of license content.
 - `package.json`, when present.
 
-Private repositories are not supported through user authentication. A server `GITHUB_TOKEN` only
-changes GitHub API authorization and rate limits; it does not provide a per-user repository picker.
+For a private repository, enter a GitHub token in Setup's Key Vault with read access to that
+repository. It is used for generation and refinement, and overrides the backend's `GITHUB_TOKEN`.
+This provides token-based reads of the supplied URL; it does not add a repository picker or GitHub
+sign-in. Leave the field blank to use the backend credential or anonymous public access.
+
+### Remembering your backend
+
+In **Server Connection**, enter the backend URL and access token, leave **Remember access token on
+this device** checked, and click **Save & test connection**. Successful saves restore on later
+sessions in the same browser/app profile. On the website, a blank URL uses the website's backend.
+Use **Show access token**, **Copy access token**, or **Copy backend URL** to recover the values.
+**Forget saved token** clears that backend's token; saving with remember unchecked uses session-only
+storage. Saved credentials do not sync across devices and disappear if site/app data is cleared.
 
 ### Web App
 

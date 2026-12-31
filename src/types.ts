@@ -97,6 +97,7 @@ export interface BadgeSettings {
 }
 
 export interface GenRequest {
+  githubToken?: string;
   repoUrl?: string;
   docType: DocumentType;
   tone: Tone;
