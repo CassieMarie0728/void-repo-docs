@@ -28,9 +28,9 @@ export function connectionOrigin(url = getServerUrl()) {
   return new URL(validateServerUrl(url) || configuredApiUrl || window.location.origin).origin;
 }
 
-export function getServerToken() {
+export function getServerToken(checkedOrigin?: string) {
   try {
-    const origin = connectionOrigin();
+    const origin = checkedOrigin ?? connectionOrigin();
     return migrateSessionToken(origin, localStorage, sessionStorage) ?? readConnectionToken(origin, localStorage, sessionStorage);
   } catch { return ''; }
 }
@@ -40,9 +40,9 @@ apiClient.interceptors.request.use(config => {
   const baseURL = getServerUrl();
   if (isNative && !baseURL) throw new Error("Connect your VOID backend in Setup → Server Connection first.");
   config.baseURL = baseURL || undefined;
-  const selectedOrigin = connectionOrigin();
+  const selectedOrigin = connectionOrigin(baseURL);
   const requestOrigin = new URL(config.url || '', baseURL || window.location.origin).origin;
-  const token = requestOrigin === selectedOrigin ? getServerToken() : '';
+  const token = requestOrigin === selectedOrigin ? getServerToken(selectedOrigin) : '';
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
