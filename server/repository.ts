@@ -56,11 +56,13 @@ export async function fetchRepoInfo(owner: string, repo: string, dependencies: {
 } = {}): Promise<RepositoryContext> {
   const key = `${owner}/${repo}`;
   const get = dependencies.get || axios.get;
-  if (!dependencies.get) {
+  const token = (dependencies.token ?? process.env.GITHUB_TOKEN)?.trim();
+  // Never let an authenticated/private snapshot enter or read the shared anonymous cache.
+  const useCache = !dependencies.get && !token;
+  if (useCache) {
     const cached = cache.get(key);
     if (cached && cached.expires > Date.now()) return cached.context;
   }
-  const token = dependencies.token ?? process.env.GITHUB_TOKEN;
   const options = {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     timeout: 15000,
@@ -116,15 +118,16 @@ export async function fetchRepoInfo(owner: string, repo: string, dependencies: {
       sources,
       evidenceNotes: notes,
     };
-    if (!dependencies.get) {
+    if (useCache) {
       if (cache.size >= 20) cache.delete(cache.keys().next().value!);
       cache.set(key, { expires: Date.now() + 5 * 60_000, context });
     }
     return context;
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if (status === 401) throw new Error('GitHub rejected the access token. Check the GitHub token in the Key Vault or the server configuration.');
     if (status === 404) throw new Error('Repository not found or is private.');
-    if (status === 403 || status === 429) throw new Error('GitHub access or rate limit prevented reading repository evidence. Configure GITHUB_TOKEN or try later.');
+    if (status === 403 || status === 429) throw new Error('GitHub access or rate limit prevented reading repository evidence. Check token permissions in the Key Vault, configure server GITHUB_TOKEN, or try later.');
     throw new Error('Failed to read repository evidence from GitHub.');
   }
 }

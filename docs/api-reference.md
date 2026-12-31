@@ -61,6 +61,7 @@ Generates one to five Markdown drafts.
 | `model` | string | Optional exact cloud model ID, 1–200 characters; not a URL. Omit blank values. Auto/selfhosted reject overrides. OpenRouter overrides must be `openrouter/free` or end in `:free`. |
 | `allowCloudFallback` | boolean | Default false; permits cloud attempts in Auto mode |
 | `customKeys` | object | Optional per-request provider key overrides |
+| `githubToken` | string | Optional GitHub read token, trimmed, maximum 4096 characters; overrides server `GITHUB_TOKEN`. Blank uses the server token or anonymous access. Sent only to GitHub REST requests, not in AI messages. |
 | `targetPlatform` | enum | `github_repo`, `web_app`, or `android_app` |
 | `appName` | string | Maximum 100 characters; required for web and Android targets |
 | `appDescription` | string | Maximum 1,000 characters |
@@ -141,6 +142,8 @@ Zod requires `markdown` (1–500,000 characters) and `instruction` (1–10,000 c
 Optional `docType` uses the same document enum as generation and applies its audience, purpose and
 depth profile; older callers without it preserve the existing document's purpose. The editor sends
 the generated document type. Invalid document types return 400. Optional `repoUrl` reloads evidence.
+Optional `githubToken` uses the same validation and precedence as generation. Authenticated evidence
+reads bypass the anonymous repository cache; they are neither served from nor written to it.
 
 Generation and refinement keep tone separate from audience. Technical documentation omits generic
 legal placeholders and attorney-review footers; legal templates retain their review disclaimer.
