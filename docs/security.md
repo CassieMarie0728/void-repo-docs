@@ -35,7 +35,7 @@ to generation/refinement and used only for GitHub REST authorization, never as m
 ### Backend connection token
 
 Server Connection defaults to remembering a successfully tested token on this device. Tokens are
-stored per backend origin in `localStorage.void_connection_tokens_v1` when **Remember access token
+stored per backend origin in separate `localStorage` entries prefixed `void_connection_token_v1:` when **Remember access token
 on this device** is checked; otherwise they use session storage only. Saving with remember off
 removes that backend's persistent copy. **Forget saved token** removes its saved token while keeping
 the address. These values are not encrypted at rest and do not sync between devices or origins.

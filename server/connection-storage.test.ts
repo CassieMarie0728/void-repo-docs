@@ -70,3 +70,27 @@ test('a later session failure restores the earlier token, URL and remember prefe
   assert.throws(() => forgetConnectionToken('https://one.example', local, flakySession), /could not be confirmed/);
   assert.equal(readConnectionToken('https://one.example', local, session), 'original');
 });
+
+test('interleaved saves in two tabs cannot replace another origin token', () => {
+  const local = store(), sessionOne = store(), sessionTwo = store();
+  let interleave = true;
+  const firstTab = { ...local, setItem: (key: string, value: string) => {
+    if (interleave) {
+      interleave = false;
+      saveConnectionToken('https://two.example', 'two', true, local, sessionTwo);
+    }
+    local.setItem(key, value);
+  } };
+  saveConnectionToken('https://one.example', 'one', true, firstTab, sessionOne);
+  assert.equal(readConnectionToken('https://one.example', local, store()), 'one');
+  assert.equal(readConnectionToken('https://two.example', local, store()), 'two');
+});
+
+test('failed migration writes do not suppress a readable legacy token', () => {
+  const local = store(), session = store();
+  session.setItem('void_server_token', ' legacy ');
+  const blocked = { ...session, setItem: () => { throw new Error('full'); } };
+  assert.equal(migrateSessionToken('https://one.example', local, blocked), 'legacy');
+  assert.equal(session.getItem('void_server_token'), ' legacy ');
+  assert.equal(readConnectionToken('https://one.example', local, session), '');
+});

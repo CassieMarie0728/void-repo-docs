@@ -31,8 +31,7 @@ export function connectionOrigin(url = getServerUrl()) {
 export function getServerToken() {
   try {
     const origin = connectionOrigin();
-    migrateSessionToken(origin, localStorage, sessionStorage);
-    return readConnectionToken(origin, localStorage, sessionStorage);
+    return migrateSessionToken(origin, localStorage, sessionStorage) ?? readConnectionToken(origin, localStorage, sessionStorage);
   } catch { return ''; }
 }
 
