@@ -99,6 +99,23 @@ test('HTTP generation, refinement, authentication and validation', async () => {
     assert.equal((await fetch(base + '/api/missing', { headers: { Authorization: 'Bearer test-access' } })).status, 404);
     const previousGet = axios.get;
     try {
+      let githubCalls = 0;
+      axios.get = (async (url: string, options: any) => {
+        githubCalls++;
+        assert.ok(url.startsWith('https://api.github.com/repos/example/private-project'));
+        assert.equal(options.headers.Authorization, 'Bearer github-fixture-secret');
+        if (url.includes('/commits/')) return { data: { sha: 'private-snapshot', commit: { tree: { sha: 'tree' } } } };
+        if (url.includes('/git/trees/')) return { data: { tree: [] } };
+        return { data: { full_name: 'example/private-project', default_branch: 'main', description: 'Private project fixture' } };
+      }) as typeof axios.get;
+      const privateGeneration = await post('/api/generate', { ...input, versionCount: 1, repoUrl: 'https://github.com/example/private-project', githubToken: ' github-fixture-secret ' });
+      assert.equal(privateGeneration.status, 200);
+      const privateDraft = await privateGeneration.json();
+      assert.equal((await post('/api/refine', { markdown: privateDraft.markdown, instruction: 'Edit', repoUrl: privateDraft.evidenceRepoUrl, githubToken: 'github-fixture-secret', provider: 'selfhosted' })).status, 200);
+      assert.equal(githubCalls, 6);
+      assert.ok(!JSON.stringify(requests).includes('github-fixture-secret'));
+      assert.ok(!JSON.stringify(privateDraft).includes('github-fixture-secret'));
+      assert.equal((await post('/api/generate', { ...input, githubToken: 'x'.repeat(4097) })).status, 400);
       axios.get = (async () => { throw new Error('Repository unavailable'); }) as typeof axios.get;
       const manualResponse = await post('/api/generate', { ...input, versionCount: 1, repoUrl: 'https://github.com/example/unavailable' });
       assert.equal(manualResponse.status, 200);

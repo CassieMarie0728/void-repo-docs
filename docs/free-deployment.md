@@ -35,6 +35,19 @@ or account limit caused an earlier failure; retry after selecting the intended p
    Leave the backend URL blank when using the website on its own server.
 6. Save and test the connection, then generate one short draft using **OpenRouter**.
 
+Check **Remember access token on this device** before saving to keep the backend token across
+browser/app sessions. The URL is remembered too. **Show access token**, **Copy access token** and
+**Copy backend URL** let you recover the saved values; **Forget saved token** removes that backend's
+token. Unchecking remember and saving keeps the token for the current session only. Tokens are
+stored per backend origin in this browser/app profile, without encryption at rest; use session-only
+storage on shared devices. Clearing site/app data or switching device/browser does not preserve them.
+For this web app, leaving the backend URL blank uses the current website's backend.
+
+The **Key Vault** also accepts an optional **GitHub token** for authenticated repository reads.
+It is saved locally alongside the other keys, sent to the selected VOID backend and used only for
+GitHub requests. Grant read access to the repositories you need; no write access is required by
+VOID's evidence collector. Leaving it blank uses server `GITHUB_TOKEN` or anonymous access.
+
 The Blueprint uses `npm ci --include=dev`, runs lint and tests, builds the client/server,
 then starts the production server. `/api/health` is the public health check. Other API routes
 require the generated access token. The Render-provided origin is included in the CORS allowlist.

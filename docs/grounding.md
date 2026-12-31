@@ -17,6 +17,9 @@ unreadable files, and partial inventories are marked explicitly. Only environmen
 are considered, and assignment values are redacted; real `.env` and private-key files are not
 selected. Snapshots are cached in process for five minutes, with at most 20 cached repositories.
 Configure `GITHUB_TOKEN` for higher GitHub rate limits or authorized private-repository access.
+The Key Vault's optional GitHub token overrides that server credential for generation/refinement.
+Any authenticated fetch bypasses the shared anonymous cache so one credential's repository access
+cannot supply a cached private snapshot to another request. Tokens never enter evidence snapshots.
 The allocator reserves space for later readable files so large manifests or UI files cannot
 consume the whole budget before runtime evidence is included. Uninspected files are unknown,
 not evidence that those files or features do not exist.
