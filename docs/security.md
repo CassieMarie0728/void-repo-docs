@@ -29,6 +29,22 @@ Keys entered in the UI are stored in `localStorage.void_custom_keys` as plain JS
 server with generation/refinement requests.
 
 The Notion token is stored in `localStorage.void_notion_token`.
+The optional GitHub token uses `localStorage.void_github_token`. It is supplied as `githubToken`
+to generation/refinement and used only for GitHub REST authorization, never as model prompt data.
+
+### Backend connection token
+
+Server Connection defaults to remembering a successfully tested token on this device. Tokens are
+stored per backend origin in `localStorage.void_connection_tokens_v1` when **Remember access token
+on this device** is checked; otherwise they use session storage only. Saving with remember off
+removes that backend's persistent copy. **Forget saved token** removes its saved token while keeping
+the address. These values are not encrypted at rest and do not sync between devices or origins.
+The existing session-only token migrates once to its selected backend's session entry and becomes
+persistent only after a successful save with remember enabled.
+
+Changing the backend URL restores only that destination's saved token and clears an unmatched
+token. API requests attach a backend token only when the request origin matches the selected
+backend. Reveal/copy controls allow deliberate recovery; avoid remembering tokens on shared devices.
 
 Consequences:
 
@@ -60,6 +76,9 @@ data handling, retention, contractual terms, and organizational approval.
 
 `GITHUB_TOKEN` is attached server-side to GitHub REST requests. It should have the minimum necessary
 scope.
+The Key Vault token overrides the server token for that request. Authenticated repository reads
+bypass the shared anonymous cache, including when the credential comes from server environment
+configuration. Private/authenticated snapshots cannot populate or consume the anonymous cache.
 
 The API accepts arbitrary GitHub URLs matching its parser. Consider:
 

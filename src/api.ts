@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import axios from "axios";
+import { migrateSessionToken, readConnectionToken } from './connection-storage';
 
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
 export const isNative = Capacitor.isNativePlatform();
@@ -23,12 +24,26 @@ export function getServerUrl() {
   return localStorage.getItem("void_server_url") || configuredApiUrl || "";
 }
 
+export function connectionOrigin(url = getServerUrl()) {
+  return new URL(validateServerUrl(url) || configuredApiUrl || window.location.origin).origin;
+}
+
+export function getServerToken() {
+  try {
+    const origin = connectionOrigin();
+    migrateSessionToken(origin, localStorage, sessionStorage);
+    return readConnectionToken(origin, localStorage, sessionStorage);
+  } catch { return ''; }
+}
+
 export const apiClient = axios.create({ timeout: 650000 });
 apiClient.interceptors.request.use(config => {
   const baseURL = getServerUrl();
   if (isNative && !baseURL) throw new Error("Connect your VOID backend in Setup → Server Connection first.");
   config.baseURL = baseURL || undefined;
-  const token = sessionStorage.getItem("void_server_token");
+  const selectedOrigin = connectionOrigin();
+  const requestOrigin = new URL(config.url || '', baseURL || window.location.origin).origin;
+  const token = requestOrigin === selectedOrigin ? getServerToken() : '';
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

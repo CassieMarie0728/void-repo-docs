@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import axios from 'axios';
 import { fetchRepoInfo, selectEvidencePaths } from './repository.ts';
 
 test('a repo snapshot reads actual deployment/schema/auth evidence, with timeouts and redacted env examples', async () => {
@@ -100,4 +101,33 @@ test('large early files cannot consume the entire source budget', async () => {
   assert.ok(context.sources.every(source => source.content.length > 0));
   assert.ok(context.sources.reduce((size, source) => size + source.content.length, 0) <= 36000);
   assert.equal(context.sources.find(source => source.path === 'server/db.ts')?.content, 'actual database evidence');
+});
+
+test('authenticated GitHub reads never consume or populate the shared anonymous cache', async () => {
+  const originalGet = axios.get;
+  const previousToken = process.env.GITHUB_TOKEN;
+  delete process.env.GITHUB_TOKEN;
+  let calls = 0;
+  try {
+    axios.get = (async (url: string, options: any) => {
+      calls++;
+      if (url.includes('/commits/')) return { data: { sha: 'snapshot', commit: { tree: { sha: 'tree' } } } };
+      if (url.includes('/git/trees/')) return { data: { tree: [] } };
+      const credential = options.headers.Authorization;
+      return { data: { full_name: 'cache-test/project', default_branch: 'main', description: credential === 'Bearer fixture-a' ? 'private-a' : credential === 'Bearer fixture-b' ? 'private-b' : 'public' } };
+    }) as typeof axios.get;
+    const a = await fetchRepoInfo('cache-test', 'project', { token: 'fixture-a' });
+    const anonymous = await fetchRepoInfo('cache-test', 'project');
+    const b = await fetchRepoInfo('cache-test', 'project', { token: 'fixture-b' });
+    assert.equal(a.description, 'private-a');
+    assert.equal(anonymous.description, 'public');
+    assert.equal(b.description, 'private-b');
+    const before = calls;
+    assert.equal((await fetchRepoInfo('cache-test', 'project')).description, 'public');
+    assert.equal(calls, before);
+  } finally {
+    axios.get = originalGet;
+    if (previousToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = previousToken;
+  }
 });

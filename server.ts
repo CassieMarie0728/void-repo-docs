@@ -61,6 +61,7 @@ app.get("/api/ai/status", (_req, res) => res.json({
 
 // Zod schema for validation
 const genSchema = z.object({
+  githubToken: z.string().trim().max(4096).optional(),
   repoUrl: z.string().url().max(255).optional().or(z.literal("")),
   docType: z.nativeEnum(DocumentType),
   tone: z.nativeEnum(Tone),
@@ -223,7 +224,7 @@ app.post("/api/generate", async (req, res) => {
     
     if (githubInfo) {
       try {
-        repoContext = await fetchRepoInfo(githubInfo.owner, githubInfo.repo);
+        repoContext = await fetchRepoInfo(githubInfo.owner, githubInfo.repo, { token: validated.githubToken || undefined });
       } catch (err: any) {
         if (!isGithubPlatform && validated.appName) {
           console.warn("GitHub fetch failed, falling back to manual app details:", err.message);
@@ -420,6 +421,7 @@ app.post("/api/refine", async (req, res) => {
       tone: z.nativeEnum(Tone).optional(),
       docType: z.nativeEnum(DocumentType).optional(),
       repoUrl: z.string().url().max(255).optional().or(z.literal("")),
+      githubToken: z.string().trim().max(4096).optional(),
     }).parse(req.body);
     const { markdown, instruction, tone } = validated;
 
@@ -427,7 +429,7 @@ app.post("/api/refine", async (req, res) => {
     if (validated.repoUrl) {
       const repository = parseGitHubUrl(validated.repoUrl);
       if (!repository) return res.status(400).json({ error: "A valid GitHub repository URL is required for evidence-based refinement." });
-      try { evidence = await fetchRepoInfo(repository.owner, repository.repo); }
+      try { evidence = await fetchRepoInfo(repository.owner, repository.repo, { token: validated.githubToken || undefined }); }
       catch { return res.status(400).json({ error: "Repository evidence could not be loaded for refinement. Try again later." }); }
     }
 
