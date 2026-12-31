@@ -44,3 +44,29 @@ test('legacy session tokens migrate once without overwriting saved tokens or bec
   migrateSessionToken('https://one.example', local, session);
   assert.equal(readConnectionToken('https://one.example', local, session), 'saved');
 });
+
+test('blocked persistent writes do not activate a new session token', () => {
+  const local = store(), session = store();
+  const blocked = { ...local, setItem: () => { throw new Error('blocked'); } };
+  assert.throws(() => saveConnectionToken('https://one.example', 'new', true, blocked, session, 'https://one.example'), /could not be confirmed/);
+  assert.equal(readConnectionToken('https://one.example', local, session), '');
+  assert.equal(local.getItem('void_server_url'), null);
+});
+
+test('a later session failure restores the earlier token, URL and remember preference', () => {
+  const local = store(), session = store();
+  saveConnectionToken('https://one.example', 'original', true, local, session, 'https://one.example');
+  let fail = true;
+  const flakySession = { ...session, setItem: (key: string, value: string) => {
+    if (fail) { fail = false; throw new Error('blocked once'); }
+    session.setItem(key, value);
+  } };
+  assert.throws(() => saveConnectionToken('https://two.example', 'new', false, local, flakySession, 'https://two.example'), /could not be confirmed/);
+  assert.equal(local.getItem('void_server_url'), 'https://one.example');
+  assert.equal(local.getItem('void_remember_connection'), 'true');
+  assert.equal(readConnectionToken('https://one.example', local, session), 'original');
+  assert.equal(readConnectionToken('https://two.example', local, session), '');
+  fail = true;
+  assert.throws(() => forgetConnectionToken('https://one.example', local, flakySession), /could not be confirmed/);
+  assert.equal(readConnectionToken('https://one.example', local, session), 'original');
+});

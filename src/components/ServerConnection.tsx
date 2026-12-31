@@ -36,8 +36,7 @@ export function ServerConnection() {
         timeout: 90000, headers: cleanedToken ? { Authorization: `Bearer ${cleanedToken}` } : {},
       });
       if (response.data?.app !== "VOID Repo Docs") throw new Error("This address did not return a VOID backend.");
-      saveConnectionToken(origin, cleanedToken, remember, localStorage, sessionStorage);
-      localStorage.setItem("void_server_url", normalized);
+      saveConnectionToken(origin, cleanedToken, remember, localStorage, sessionStorage, normalized);
       setUrl(normalized);
       setToken(cleanedToken);
       setMessage(`Connected. ${remember ? "Saved on this device for next time." : "Token saved for this session only."} Server OpenRouter default: ${response.data.model}. Your Cognitive Engine selection controls the provider used.`);
@@ -46,8 +45,11 @@ export function ServerConnection() {
     } finally { setBusy(false); }
   }
   function forget() {
-    try { forgetConnectionToken(connectionOrigin(url), localStorage, sessionStorage); }
+    let origin: string;
+    try { origin = connectionOrigin(url); }
     catch { setMessage("Enter a valid backend address first."); return; }
+    try { forgetConnectionToken(origin, localStorage, sessionStorage); }
+    catch { setMessage("Could not confirm removal of the saved token. Browser/app storage may be unavailable; clear this site's/app's saved data if needed."); return; }
     setToken(""); setShowToken(false);
     setMessage("Forgot this backend's saved access token. Its address is still saved.");
   }
