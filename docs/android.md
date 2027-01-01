@@ -261,8 +261,18 @@ share sheet. No external storage permission is required. Native PDF export curre
 opening the Word export in a document app and saving it as PDF. Browser PDF export uses printing.
 The web client also supports installation from its manifest and caches its shell for offline access.
 
+## Capacitor dependency updates
+
+Keep the Capacitor core, Android runtime, CLI, and plugins on compatible versions of the
+current major release (8). Dependabot groups minor and patch updates for `@capacitor/*`
+and skips routine major-version updates. Review any security-driven major update separately.
+To migrate to a new major, update the relevant packages and lockfile together, follow the
+native migration guide, sync Android, and run the full APK build. Do not bypass peer dependency
+errors with `--force` or `--legacy-peer-deps`.
+
 ## CI build
 
 The `Android debug APK` workflow builds and uploads a debug APK on matching pushes to main,
-matching pull requests, or manual dispatch. It runs lint and tests first. This workflow must be
+matching pull requests, or manual dispatch. Changes to the Dependabot configuration also trigger
+this workflow. It runs lint and tests first. This workflow must be
 pushed to GitHub before it can run; creating the file locally does not produce an APK.
