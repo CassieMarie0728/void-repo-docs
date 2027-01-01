@@ -11,6 +11,17 @@ updates:
     labels:
       - "dependencies"
       - "security"
+    # Capacitor major upgrades require a coordinated native migration.
+    ignore:
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      capacitor:
+        patterns:
+          - "@capacitor/*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
